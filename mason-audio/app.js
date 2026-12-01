@@ -113,11 +113,18 @@ function render() {
     d.open = !!open[b.id];
     d.addEventListener("toggle", () => { const o = store.get("open", {}); o[b.id] = d.open; store.set("open", o); });
     const total = b.chapters.reduce((a, c) => a + (c.dur || 0), 0);
-    const doneN = b.chapters.filter((c) => pos(c.id).done).length;
+    const heard = b.chapters.reduce((a, c) => { const p = pos(c.id); return a + (p.done ? c.dur || 0 : Math.min(p.t || 0, c.dur || 0)); }, 0);
+    const pct = total ? Math.min(100, (100 * heard) / total) : 0;   // the share of the book's time heard (John 12/1/2026)
     const s = document.createElement("summary");
-    s.innerHTML = `<span class="b-title"></span><span class="b-meta"></span>`;
+    s.innerHTML = `<span class="b-title"></span><span class="b-meta"></span>` +
+      `<span class="b-prog"><span class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></span><span class="b-pct"></span></span>`;
     s.querySelector(".b-title").textContent = b.title;
-    s.querySelector(".b-meta").textContent = `${b.subtitle} · ${b.chapters.length} parts · ${mins(total)} · ${doneN} heard`;
+    s.querySelector(".b-meta").textContent = `${b.subtitle} · ${b.chapters.length} parts · ${mins(total)}`;
+    const bar = s.querySelector(".b-prog .prog");
+    bar.querySelector("i").style.width = pct + "%";
+    bar.setAttribute("aria-valuenow", String(Math.floor(pct)));
+    bar.setAttribute("aria-label", `${b.title}: ${Math.floor(pct)} percent heard`);
+    s.querySelector(".b-pct").textContent = pct > 0 && pct < 1 ? "<1%" : Math.floor(pct) + "%";
     d.appendChild(s);
     let group = null;
     for (const c of b.chapters) {
